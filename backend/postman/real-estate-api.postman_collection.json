@@ -1,0 +1,185 @@
+{
+  "info": {
+    "name": "Real Estate API (Module 1)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" }
+  ],
+  "item": [
+    {
+      "name": "01 List properties (page 0, size 5)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+        "pm.test('Returns 5 properties and a large total', () => {",
+        "  const body = pm.response.json();",
+        "  pm.expect(body.content.length).to.eql(5);",
+        "  pm.expect(body.totalElements).to.be.above(100);",
+        "});"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/properties?page=0&size=5" }
+    },
+    {
+      "name": "02 Get property by id (1)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+        "pm.test('Has expected fields', () => {",
+        "  const p = pm.response.json();",
+        "  pm.expect(p.id).to.eql(1);",
+        "  pm.expect(p.amenities).to.be.an('array');",
+        "  pm.expect(p.city).to.eql('Pune');",
+        "});"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/properties/1" }
+    },
+    {
+      "name": "03 Search: 2 BHK Pune under 70 lakh with parking",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+        "pm.test('All results match the filters', () => {",
+        "  const body = pm.response.json();",
+        "  pm.expect(body.totalElements).to.be.above(0);",
+        "  body.content.forEach(p => {",
+        "    pm.expect(p.bhk).to.eql(2);",
+        "    pm.expect(p.price).to.be.at.most(7000000);",
+        "    pm.expect(p.parking).to.eql(true);",
+        "  });",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"city\": \"Pune\",\n  \"bhk\": 2,\n  \"maxPrice\": 7000000,\n  \"parking\": true\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/properties/search"
+      }
+    },
+    {
+      "name": "04 Search: Baner with Gym and Swimming Pool",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+        "pm.test('Every result is in Baner and has both amenities', () => {",
+        "  pm.response.json().content.forEach(p => {",
+        "    pm.expect(p.location.toLowerCase()).to.include('baner');",
+        "    pm.expect(p.amenities).to.include('Gym');",
+        "    pm.expect(p.amenities).to.include('Swimming Pool');",
+        "  });",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"location\": \"Baner\",\n  \"amenities\": [\"Gym\", \"Swimming Pool\"]\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/properties/search"
+      }
+    },
+    {
+      "name": "05 Search: price range, sorted cheapest first",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+        "pm.test('Prices are within range and ascending', () => {",
+        "  const prices = pm.response.json().content.map(p => p.price);",
+        "  prices.forEach(x => { pm.expect(x).to.be.within(4000000, 6000000); });",
+        "  const sorted = [...prices].sort((a, b) => a - b);",
+        "  pm.expect(prices).to.eql(sorted);",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"minPrice\": 4000000,\n  \"maxPrice\": 6000000,\n  \"size\": 20\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/properties/search"
+      }
+    },
+    {
+      "name": "06 Search: no match returns empty list (still 200)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+        "pm.test('Empty result', () => {",
+        "  const body = pm.response.json();",
+        "  pm.expect(body.content.length).to.eql(0);",
+        "  pm.expect(body.totalElements).to.eql(0);",
+        "});"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"city\": \"Pune\",\n  \"maxPrice\": 100000\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/properties/search"
+      }
+    },
+    {
+      "name": "07 ERROR: property not found (404)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+        "pm.test('Message mentions the id', () => pm.expect(pm.response.json().message).to.include('999999'));"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/properties/999999" }
+    },
+    {
+      "name": "08 ERROR: id is not a number (400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/properties/abc" }
+    },
+    {
+      "name": "09 ERROR: BHK out of range (400 + validationErrors)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+        "pm.test('Has validationErrors', () => pm.expect(pm.response.json().validationErrors.length).to.be.above(0));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"bhk\": 50\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/properties/search"
+      }
+    },
+    {
+      "name": "10 ERROR: minPrice greater than maxPrice (400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+        "pm.test('Clear message', () => pm.expect(pm.response.json().message).to.include('Minimum price'));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"minPrice\": 9000000,\n  \"maxPrice\": 5000000\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/properties/search"
+      }
+    },
+    {
+      "name": "11 ERROR: malformed JSON (400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{ \"city\": ", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/properties/search"
+      }
+    },
+    {
+      "name": "12 ERROR: page size too large (400)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/properties?size=100" }
+    },
+    {
+      "name": "13 ERROR: unknown URL (404)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/unknown" }
+    },
+    {
+      "name": "14 ERROR: wrong HTTP method (405)",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Status is 405', () => pm.response.to.have.status(405));"
+      ] } }],
+      "request": { "method": "GET", "header": [], "url": "{{baseUrl}}/api/properties/search" }
+    }
+  ]
+}
